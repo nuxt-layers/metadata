@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "artefact": "metadata",
+  "requirements": [
+    {
+      "id": "application-database",
+      "kind": "database",
+      "port": "database",
+      "contract": "CONTRACT.md",
+      "compatibility": "PostgreSQL 18 through a pg-compatible pool; schema metadata with separate migration, runtime and diagnostic roles; row security, TLS and encryption at rest",
+      "optional": false,
+      "failureBehavior": "Refuse affected operations and report unavailable; never fall back to memory."
+    },
+    {
+      "id": "semantic-execution",
+      "kind": "semantic-reasoner",
+      "port": "semantic-execution",
+      "contract": "CONTRACT.md",
+      "compatibility": "Local, network-disabled, CPU-, memory- and time-bounded execution meeting owl2-rl-v1, SHACL Core, proofs and RDFC-1.0",
+      "optional": false,
+      "failureBehavior": "Refuse reasoning, ontology validation and release; asserted vocabulary operations continue."
+    },
+    {
+      "id": "trusted-utc",
+      "kind": "time-source",
+      "port": "time",
+      "contract": "CONTRACT.md",
+      "compatibility": "Qualified UTC with status, observation time and validity",
+      "optional": false,
+      "failureBehavior": "Refuse timestamped writes and expiry-sensitive disclosure."
+    },
+    {
+      "id": "graph-projection",
+      "kind": "graph-database",
+      "port": "database",
+      "contract": "CONTRACT.md",
+      "compatibility": "Apache AGE on the same PostgreSQL 18 where verified; partitioned and rebuildable",
+      "optional": true,
+      "failureBehavior": "Stop using the projection and rebuild it; never treat it as authoritative.",
+      "absenceBehavior": "Traversal and semantics run from the relational store."
+    },
+    {
+      "id": "https-ingress",
+      "kind": "ingress",
+      "port": "http",
+      "contract": "CONTRACT.md",
+      "compatibility": "HTTPS termination with request and response size limits matching the contract",
+      "optional": true,
+      "failureBehavior": "Make HTTP operations unavailable; typed consumers continue.",
+      "absenceBehavior": "Headless typed operation without HTTP access."
+    }
+  ]
+}
