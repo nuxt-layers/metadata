@@ -1,0 +1,357 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/metadata",
+  "version": "0.0.0",
+  "classification": "platform",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "Metadata",
+      "contractVersion": "1",
+      "interfaces": [
+        "vocabulary-governance",
+        "semantic-relationship",
+        "classification-assignment",
+        "semantic-query",
+        "reasoning-result",
+        "metadata-exchange",
+        "metadata-source",
+        "metadata-projection",
+        "metadata-events",
+        "metadata-tasks",
+        "metadata-sharing",
+        "metadata-disposition",
+        "metadata-status",
+        "metadata-errors",
+        "metadata-http",
+        "metadata-presentation",
+        "help-resources",
+        "internationalisation-resources"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "Authentication",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "authentication-assertion"
+      ],
+      "purpose": "Verified caller"
+    },
+    {
+      "capability": "Identity",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "standing-query"
+      ],
+      "purpose": "Current standing"
+    },
+    {
+      "capability": "Authorisation",
+      "contractVersion": "^5",
+      "optional": false,
+      "interfaces": [
+        "access-decision"
+      ],
+      "purpose": "Access decisions and permission declarations"
+    },
+    {
+      "capability": "Clock",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "current-time"
+      ],
+      "purpose": "Trusted UTC"
+    },
+    {
+      "capability": "UUIDGenerator",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "generate-uuid"
+      ],
+      "purpose": "Owned identifiers"
+    },
+    {
+      "capability": "Cryptographic",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "content-digests"
+      ],
+      "purpose": "Graph, import and export digests"
+    },
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "normalise-error"
+      ],
+      "purpose": "Safe error projection"
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "evidence-intake"
+      ],
+      "purpose": "Accountable evidence"
+    },
+    {
+      "capability": "Logging",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "diagnostic-intake"
+      ],
+      "purpose": "Safe diagnostics"
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "^2",
+      "optional": false,
+      "interfaces": [
+        "effective-settings"
+      ],
+      "purpose": "Effective settings"
+    },
+    {
+      "capability": "MessageQueue",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "message-handoff"
+      ],
+      "purpose": "Durable event custody"
+    },
+    {
+      "capability": "Scheduler",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "schedule-registration",
+        "occurrence-dispatch"
+      ],
+      "purpose": "Tasks; an equivalent host scheduler may run them"
+    },
+    {
+      "capability": "Policy",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "policy-evaluation"
+      ],
+      "purpose": "Procedure and governance rules where they apply"
+    },
+    {
+      "capability": "Workflow",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "approval-outcome"
+      ],
+      "purpose": "Verified approvals where procedure applies"
+    },
+    {
+      "capability": "Privacy",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "disclosure-constraint",
+        "retention-coordination"
+      ],
+      "purpose": "Disclosure and retention constraints"
+    },
+    {
+      "capability": "LegalCompliance",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "qualified-constraint"
+      ],
+      "purpose": "Holds, rights and legal constraints"
+    },
+    {
+      "capability": "ContentSecurity",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "assessment-request"
+      ],
+      "purpose": "Assessment of external imports"
+    },
+    {
+      "capability": "Search",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "search-query",
+        "source-registration"
+      ],
+      "purpose": "Free-text term discovery"
+    },
+    {
+      "capability": "Integrations",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "provider-operation"
+      ],
+      "purpose": "External synchronisation"
+    },
+    {
+      "capability": "Federation",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "controlled-exchange"
+      ],
+      "purpose": "Controlled exchange across installations"
+    },
+    {
+      "capability": "Localisation",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "translation-handoff"
+      ],
+      "purpose": "Reviewed translation workflows"
+    },
+    {
+      "capability": "Observability",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "signal-intake"
+      ],
+      "purpose": "Operational signals"
+    },
+    {
+      "capability": "UI",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "component-library"
+      ],
+      "purpose": "Presentation"
+    },
+    {
+      "capability": "SemanticPresentationTheme",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "effective-theme"
+      ],
+      "purpose": "Presentation theme"
+    },
+    {
+      "capability": "Help",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "contextual-help"
+      ],
+      "purpose": "Contextual help"
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./server",
+    "./contracts",
+    "./client",
+    "./http",
+    "./testing",
+    "./i18n/en-GB.json",
+    "./help/manifest.json"
+  ],
+  "ports": [
+    {
+      "port": "database",
+      "optional": false,
+      "purpose": "Owner schema on PostgreSQL"
+    },
+    {
+      "port": "iam",
+      "optional": false,
+      "purpose": "Caller resolution and access decisions"
+    },
+    {
+      "port": "time",
+      "optional": false,
+      "purpose": "Current and qualified UTC"
+    },
+    {
+      "port": "protection",
+      "optional": false,
+      "purpose": "Digest policy and authority"
+    },
+    {
+      "port": "configuration",
+      "optional": false,
+      "purpose": "Effective settings"
+    },
+    {
+      "port": "audit",
+      "optional": false,
+      "purpose": "Evidence intake"
+    },
+    {
+      "port": "diagnostics",
+      "optional": false,
+      "purpose": "Diagnostic intake"
+    },
+    {
+      "port": "transport",
+      "optional": false,
+      "purpose": "Outbox custody"
+    },
+    {
+      "port": "semantic-execution",
+      "optional": true,
+      "purpose": "Replacement for the built-in bounded reasoner"
+    },
+    {
+      "port": "metadata-source",
+      "optional": true,
+      "purpose": "Resource owners that accept assignments"
+    },
+    {
+      "port": "procedure",
+      "optional": true,
+      "purpose": "Policy and approval outcomes"
+    },
+    {
+      "port": "constraint",
+      "optional": true,
+      "purpose": "Privacy and legal constraints"
+    },
+    {
+      "port": "content-assessment",
+      "optional": true,
+      "purpose": "Import assessment"
+    },
+    {
+      "port": "search",
+      "optional": true,
+      "purpose": "Free-text discovery"
+    },
+    {
+      "port": "signals",
+      "optional": true,
+      "purpose": "Operational signals"
+    }
+  ],
+  "integration": {
+    "composition": "composeMetadata",
+    "layer": "@nuxt-layers/metadata",
+    "httpBase": "/api/metadata/v1",
+    "databaseSchema": "metadata"
+  }
+}
