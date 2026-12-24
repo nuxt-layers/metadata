@@ -1021,7 +1021,8 @@ None prevents consuming this contract; each must be settled before the affected 
 | Integrations and Federation | No facet for Metadata exchange. `receiveExternalSnapshot` is the receiving shape |
 | Audit | Capture tier, families and policy references per definition are agreed with Audit at registration |
 | Search | `createTermSearchSource` needs joint conformance with Search's source contract |
-| Media, Publisher, Product, Course, Page Builder, Content Editor, SEO | Their contracts predate this one and declare Metadata unpublished or partial; adopt §4 |
+| Media, Publisher, Product, Course, Page Builder, SEO | Their contracts predate this one and declare Metadata unpublished or partial; adopt §4 |
+| Content Editor | Target selection and validation use MetadataService §4.9 (listTerms, resolveTerm, optional searchTerms, validateSelection; owner-held vs metadata-held assignments). Current owner revision and scope are mandatory; no reverse dependency. |
 | Semantic engine | No engine is yet shown to meet `owl2-rl-v1` with proofs |
 | Infrastructure | The Desktop ontology resource is a bounded development invocation, not a production service |
 
