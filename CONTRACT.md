@@ -1033,7 +1033,6 @@ None prevents consuming this contract; each must be settled before the affected 
 | Privacy and Legal Compliance | Mapped to published operations (§4.13); activity and subject registration and joint conformance outstanding |
 | Audit | Capture tier, families and policy references per definition are agreed with Audit at registration |
 | Search | `createTermSearchSource` needs joint conformance with Search's source contract |
-| Page Builder | Declares Metadata unpublished; adopt §4 |
 | Publisher, Product, Course, SEO | Declare no Metadata dependency yet; adopt §4 when they do |
 | Content Editor | Target selection and validation use MetadataService §4.9 (listTerms, resolveTerm, optional searchTerms, validateSelection; owner-held vs metadata-held assignments). Current owner revision and scope are mandatory; no reverse dependency. |
 | Semantic engine | No engine is yet shown to meet `owl2-rl-v1` with proofs |
