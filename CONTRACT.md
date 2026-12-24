@@ -247,7 +247,7 @@ type MetadataEventPayload = Readonly<Record<string, string | number | boolean | 
 type MetadataTask = { name: `metadata.${string}`; every: number; run(signal: AbortSignal): Promise<void> }   // every in milliseconds
 ```
 
-Types named here but owned by a provider keep that provider's definition: `CallerAssertion`, `DecisionInput`, `Decision` (Authorisation 5); `AuditAssertion`, `AuditReceipt`, `AuditDigest` (Audit 1); `CryptographicContext`, `CryptographicPolicy`, `CryptographicAuthority` (the `context`, `policy` and `authority` members of a Cryptographic 1 request); `LoggingService` (Logging 1); `ProducerTransport` (Message Queue 1); `SchedulerService` (Scheduler 1); `SearchSourceProvider` (Search 1); `ReportSource` (Reporting 1); `SourceOwnerPort` (Localisation 1); `getConfiguration` (Configuration 2); `SearchQueryOperation` and `SearchRegisterOperation` (Search's `query` and source `register`); `H3Event` (Nitro); `Recorder` (Observability 1); `Pool` (`pg`). They are imported as types only.
+Types named here but owned by a provider keep that provider's definition: `CallerAssertion`, `DecisionInput`, `Decision` (Authorisation 5); `AuditAssertion`, `AuditReceipt`, `AuditDigest` (Audit 1); `CryptographicContext`, `CryptographicPolicy`, `CryptographicAuthority` (the `context`, `policy` and `authority` members of a Cryptographic 1 request); `LoggingService` (Logging 1); `ProducerTransport` (Message Queue 1); `SchedulerService` (Scheduler 1); `SearchSourceProvider` (Search 1); `ReportSource` (Reporting 1); `SourceOwnerPort` (Localisation 1); `SourceInspectionPort` (Content Security design); `getConfiguration` (Configuration 2); `SearchQueryOperation` and `SearchRegisterOperation` (Search's `query` and source `register`); `H3Event` (Nitro); `Recorder` (Observability 1); `Pool` (`pg`). They are imported as types only.
 
 ```ts
 // Metadata-owned constants, exported from /contracts
@@ -716,7 +716,7 @@ Projections contain only approved, minimised, currently disclosable information.
 | `registerSource`, `disableSource` | Host composition; a runtime change needs `metadata.operate.manage` |
 | `observeSourceChange` | Authenticated registered source or queue worker, `metadata.worker.execute` |
 | `readSnapshot`, `readChanges`, `discoveryProjection`, `reportingProjection` | Registered service, `metadata.projection.read`, with current disclosure |
-| `receiveExternalSnapshot` | Approved Integrations identity, `metadata.worker.execute` and `metadata.exchange.import` |
+| `receiveExternalSnapshot` | Approved Integrations or Federation identity, `metadata.worker.execute` and `metadata.exchange.import` |
 | `applyDisposition` | Verified Privacy or Legal instruction and an authorised operator, `metadata.disposition.execute` |
 | `runTask`, `relayOutbox` | Metadata worker identity only, `metadata.worker.execute` |
 
@@ -727,13 +727,27 @@ Projections contain only approved, minimised, currently disclosable information.
 | `bindMetadataScheduler(metadata, scheduler, scope)` | Scheduler `SchedulerService` | Registers the tasks of §4.14 and durable one-off dispatch |
 | `createTermSearchSource(metadata)` | Search | `SearchSourceProvider` for source `metadata.terms`, collection `terms`, resource type `term`; filter fields `scheme`, `term`, `revision`, `kind`; canonical reference `{ owner: 'metadata', type: 'term', id }`; protected, with `disclose` |
 | `createMetadataReportSource(metadata)` | Reporting | `ReportSource` for the summary measures; never facts beyond them |
+| `createImportInspectionSource(metadata)` | Content Security | `SourceInspectionPort` (`open`, `release`) over privately staged import bytes, for one grant, assessment and recipient; refused after cancellation or expiry |
 | `createMetadataLocalisationSource(metadata)` | Localisation | `SourceOwnerPort` for namespace `metadata`; an accepted candidate becomes a draft term revision that a steward approves |
 
 Search registration is made by the authorised composition through Search's `register` and `setState`. The source provider never calls Search. Other consumers (Publisher, Product, Course, Media, Content Editor, Page Builder, SEO) use `MetadataService` or `readSnapshot`; SEO receives only public labels and verified current assignments, with asserted or inferred origin, and the source owner alone confirms factual use.
 
-### 4.13 Receiving ports for providers without a matching published interface
+### 4.13 Receiving ports and provider bindings
 
-These shapes are Metadata's requirement. They are not the provider's API; reconcile them when the owner publishes one (§15).
+These shapes are Metadata's requirement, not the provider's API. The composition adapts them from the operations below. The adapter maps vocabulary only, decides nothing and passes every refusal, pending or unknown answer through.
+
+| Metadata port or operation | Provider operations used | Defined in | Mapping |
+|---|---|---|---|
+| `ProcedurePort.requirement` | Policy evaluation | Policy contract | The evaluation's applicability; `conflicting` is `unknown` |
+| `ProcedurePort.outcome` | Workflow `getOutcome` for a case opened with `requestApproval` | Workflow conceptual design | `approved` only for a current, fully qualified approval bound to the same operation, subject, digest and scope |
+| `ConstraintPort.evaluate` | Privacy `resolveDisclosure`, `resolveRetention` | Privacy contract | Composition supplies the registered processing activity and categories |
+| `ConstraintPort.evaluate` | Legal Compliance `getQualifiedConstraints` | Legal Compliance contract | A hold is `held`; `validUntil` is the end of the effective interval. With Privacy, the more restrictive answer wins |
+| `AssessmentPort.assess` | Content Security `requestAssessment`, `getEligibility` | Content Security conceptual design | `eligible` only when satisfied, complete, current and without indicators; material is read through the inspection source (§4.12) |
+| `receiveExternalSnapshot` | Integrations `deliverEvidence`, `acknowledgeEvidence` | Integrations conceptual design | Synchronised source bytes are staged; the disposition is acknowledged |
+| `receiveExternalSnapshot` | Federation `readAcceptedProjections`, `checkEligibility`, `acknowledgeConsumerApplication` | Federation conceptual design | Accepted projections are staged; withdrawals mark affected mappings stale |
+| `readSnapshot`, `readChanges` | Federation `registerSource`, `publishSourceChange` | Federation conceptual design | Public released projections only |
+
+The composition's `ProcedurePort` also answers Workflow's evidence verification for Metadata's bindings. Workflow, Content Security, Integrations and Federation have not yet published these operations in their contracts; their approved designs govern until they do.
 
 ```ts
 type ProcedureBinding = { operation: Code; subject: Ref; digest: string; actor: Id; scope: ScopeRef; operationKey: string }
@@ -1015,13 +1029,12 @@ None prevents consuming this contract; each must be settled before the affected 
 
 | Subject | Position |
 |---|---|
-| Workflow and Policy | Workflow publishes consumer-specific facets; none for Metadata. `ProcedurePort` is Metadata's receiving shape |
-| Privacy and Legal Compliance | Their decision operations need Metadata activity and subject mappings; `ConstraintPort` is the receiving shape |
-| Content Security | Publishes only a Storage facet. `AssessmentPort` is the receiving shape |
-| Integrations and Federation | No facet for Metadata exchange. `receiveExternalSnapshot` is the receiving shape |
+| Workflow, Content Security, Integrations and Federation | Mapped to their designed operations (§4.13); their contracts do not yet publish them |
+| Privacy and Legal Compliance | Mapped to published operations (§4.13); activity and subject registration and joint conformance outstanding |
 | Audit | Capture tier, families and policy references per definition are agreed with Audit at registration |
 | Search | `createTermSearchSource` needs joint conformance with Search's source contract |
-| Media, Publisher, Product, Course, Page Builder, SEO | Their contracts predate this one and declare Metadata unpublished or partial; adopt §4 |
+| Page Builder | Declares Metadata unpublished; adopt §4 |
+| Publisher, Product, Course, SEO | Declare no Metadata dependency yet; adopt §4 when they do |
 | Content Editor | Target selection and validation use MetadataService §4.9 (listTerms, resolveTerm, optional searchTerms, validateSelection; owner-held vs metadata-held assignments). Current owner revision and scope are mandatory; no reverse dependency. |
 | Semantic engine | No engine is yet shown to meet `owl2-rl-v1` with proofs |
 | Infrastructure | The Desktop ontology resource is a bounded development invocation, not a production service |
