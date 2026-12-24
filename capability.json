@@ -211,7 +211,9 @@
       "contractStatus": "unpublished",
       "optional": true,
       "interfaces": [
-        "controlled-exchange"
+        "publication-exchange",
+        "synchronisation",
+        "withdrawal"
       ],
       "purpose": "Controlled exchange across installations"
     },
