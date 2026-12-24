@@ -247,7 +247,7 @@ type MetadataEventPayload = Readonly<Record<string, string | number | boolean | 
 type MetadataTask = { name: `metadata.${string}`; every: number; run(signal: AbortSignal): Promise<void> }   // every in milliseconds
 ```
 
-Types named here but owned by a provider keep that provider's definition: `CallerAssertion`, `DecisionInput`, `Decision` (Authorisation 5); `AuditAssertion`, `AuditReceipt`, `AuditDigest` (Audit 1); `CryptographicContext`, `CryptographicPolicy`, `CryptographicAuthority` (the `context`, `policy` and `authority` members of a Cryptographic 1 request); `LoggingService` (Logging 1); `ProducerTransport` (Message Queue 1); `SchedulerService` (Scheduler 1); `SearchSourceProvider` (Search 1); `ReportSource` (Reporting 1); `SourceOwnerPort` (Localisation 1); `SourceInspectionPort` (Content Security design); `getConfiguration` (Configuration 2); `SearchQueryOperation` and `SearchRegisterOperation` (Search's `query` and source `register`); `H3Event` (Nitro); `Recorder` (Observability 1); `Pool` (`pg`). They are imported as types only.
+Types named here but owned by a provider keep that provider's definition: `CallerAssertion`, `DecisionInput`, `Decision` (Authorisation 5); `AuditAssertion`, `AuditReceipt`, `AuditDigest` (Audit 1); `CryptographicContext`, `CryptographicPolicy`, `CryptographicAuthority` (the `context`, `policy` and `authority` members of a Cryptographic 1 request); `LoggingService` (Logging 1); `ProducerTransport` (Message Queue 1); `SchedulerService` (Scheduler 1); `SearchSourceProvider` (Search 1); `ReportSource` (Reporting 1); `SourceOwnerPort` (Localisation 1); `SourceInspectionPort` and `SourceRegistration` (Content Security 1); `SourceBindingRegistration` (Workflow 1); `EvidenceDeliveryV1` (Integrations 1); `FederationExchangeV1` (Federation 1); `getConfiguration` (Configuration 2); `SearchQueryOperation` and `SearchRegisterOperation` (Search's `query` and source `register`); `H3Event` (Nitro); `Recorder` (Observability 1); `Pool` (`pg`). They are imported as types only.
 
 ```ts
 // Metadata-owned constants, exported from /contracts
@@ -599,6 +599,8 @@ interface MetadataService<E> {
   cancelExport(call: Call<E>, input: Command & { id: Uuid }): Promise<C<ExportJob>>
   listExchangeJobs(call: Call<E>, input: ListInput & { type: 'import' | 'export' }): Promise<Q<Page<ImportJob | ExportJob>>>
 
+  requestApproval(call: Call<E>, input: Command & { operation: GovernedOperation; request: Readonly<Record<string, unknown>> }): Promise<C<Ref>>   // opens a Workflow case; §4.13
+
   grantShare(call: Call<E>, input: Command & Pick<Share, 'object' | 'releases' | 'recipient' | 'purpose' | 'validFrom' | 'validUntil'> & { approval?: readonly Ref[] }): Promise<C<Share>>
   revokeShare(call: Call<E>, input: Command & { id: Uuid }): Promise<C<Share>>
   listShares(call: Call<E>, input: ListInput<Share['state']> & { object?: Ref }): Promise<Q<Page<Share>>>
@@ -612,6 +614,10 @@ interface MetadataService<E> {
   getEffectiveSettings(call: Call<E>, input: { scope: ScopeRef }): Promise<Q<readonly { key: string; value: unknown; source: Code; revision: string | null }[]>>
 }
 
+type GovernedOperation =
+  | 'release-vocabulary' | 'change-vocabulary-status' | 'release-ontology' | 'change-ontology-status'
+  | 'assign-terms' | 'decide-assignment' | 'withdraw-assignment' | 'decide-mapping'
+  | 'commit-import' | 'grant-share' | 'revoke-share'
 type RunLimits = { maxDerived?: number; timeoutSeconds?: number; memoryMib?: number; deadlineSeconds?: number }
 type MetadataSummary = { measures: readonly { id: Code; unit: 'count' | 'milliseconds'; value: number | null; group: Readonly<Record<string, string>> }[]; cutoff: Instant }
 type MaintenanceJob = { jobId: Uuid; state: RunState; progress: { done: number; total: number | null }; gaps: readonly { sourceOwnerId: Id; cursor: string }[]; error?: MetadataError }
@@ -621,6 +627,8 @@ type MetadataReadiness = {
   queueDepth: number; oldestOutboxAgeMs: number | null; lastReconciledAt?: Instant
 }
 ```
+
+`requestApproval` obtains the approval that a governed command then cites. `request` is that command's input without `idempotencyKey`, `expectedRevision`, `reason` and `approval`; this call's `expectedRevision` is the one the command will send. It needs the same permission and checks as the command and performs nothing else. A `committed` result holds the case reference `{ owner: 'workflow', type: 'case', id }`; cite it in `approval`, or in `call.evidence` where the command has no `approval` input. Where no procedure applies it is refused with `invalid-state`: send the command directly. An open or `pending` case is not approval.
 
 A null measure means unknown, not zero. Counts cover distinct owned identifiers within authorised scope; cross-tenant aggregation is never implicit.
 
@@ -653,6 +661,7 @@ Base `/api/metadata/v1`. Each route calls the same-named operation with the same
 | POST `/assignment-proposals/:id/decision` | decideAssignment | assignment.approve |
 | GET `/mappings` | listMappings | read |
 | POST `/mappings`; POST `/mappings/:id/decision` | reviseMapping; decideMapping | mapping.edit; mapping.approve |
+| POST `/approvals` | requestApproval | the governed operation's permission |
 | POST `/imports`; GET `/imports/:id`; POST `/imports/:id/cancel` | stage; get; cancel import | exchange.import |
 | POST `/imports/:id/commit` | commitImport | exchange.import and the target edit permission |
 | POST `/exports`; GET `/exports/:id`, `/exports/:id/content`; POST `/exports/:id/cancel` | export operations | exchange.export |
@@ -727,32 +736,37 @@ Projections contain only approved, minimised, currently disclosable information.
 | `bindMetadataScheduler(metadata, scheduler, scope)` | Scheduler `SchedulerService` | Registers the tasks of §4.14 and durable one-off dispatch |
 | `createTermSearchSource(metadata)` | Search | `SearchSourceProvider` for source `metadata.terms`, collection `terms`, resource type `term`; filter fields `scheme`, `term`, `revision`, `kind`; canonical reference `{ owner: 'metadata', type: 'term', id }`; protected, with `disclose` |
 | `createMetadataReportSource(metadata)` | Reporting | `ReportSource` for the summary measures; never facts beyond them |
-| `createImportInspectionSource(metadata)` | Content Security | `SourceInspectionPort` (`open`, `release`) over privately staged import bytes, for one grant, assessment and recipient; refused after cancellation or expiry |
+| `createImportInspectionSource(metadata)` | Content Security | `{ registration: SourceRegistration; inspection: SourceInspectionPort }` over privately staged import bytes, for one grant, assessment and recipient; refused after cancellation or expiry |
+| `createProcedureSource(metadata, workloadId)` | Workflow | `SourceBindingRegistration` with owner `metadata`, both scopes and actions `metadata.<GovernedOperation>`; `verifyRequirement` confirms the stored binding is current and asks `ProcedurePort.requirement` |
+| `createExternalEvidenceDestination(metadata)` | Integrations | `EvidenceDeliveryV1.Destination` for operation `metadata.external-snapshot` version 1, calling `receiveExternalSnapshot`; `data` is `{ stream, version, digest, licence, format, payload }`, `payload` base64 within `max-import-bytes` |
+| `createFederationSource(metadata)` | Federation | `FederationExchangeV1.SourceContribution` over public releases, typeId `metadata.term` version 1, whose fields are the CSV vocabulary columns of §4.7 |
 | `createMetadataLocalisationSource(metadata)` | Localisation | `SourceOwnerPort` for namespace `metadata`; an accepted candidate becomes a draft term revision that a steward approves |
 
 Search registration is made by the authorised composition through Search's `register` and `setState`. The source provider never calls Search. Other consumers (Publisher, Product, Course, Media, Content Editor, Page Builder, SEO) use `MetadataService` or `readSnapshot`; SEO receives only public labels and verified current assignments, with asserted or inferred origin, and the source owner alone confirms factual use.
 
 ### 4.13 Receiving ports and provider bindings
 
-These shapes are Metadata's requirement, not the provider's API. The composition adapts them from the operations below. The adapter maps vocabulary only, decides nothing and passes every refusal, pending or unknown answer through.
+These shapes are Metadata's requirement, not the provider's API. The composition adapts them from the published operations below. The adapter maps vocabulary only, decides nothing and passes every refusal, pending or unknown answer through.
 
-| Metadata port or operation | Provider operations used | Defined in | Mapping |
+| Metadata port or operation | Provider operations used | Contract | Mapping |
 |---|---|---|---|
-| `ProcedurePort.requirement` | Policy evaluation | Policy contract | The evaluation's applicability; `conflicting` is `unknown` |
-| `ProcedurePort.outcome` | Workflow `getOutcome` for a case opened with `requestApproval` | Workflow conceptual design | `approved` only for a current, fully qualified approval bound to the same operation, subject, digest and scope |
-| `ConstraintPort.evaluate` | Privacy `resolveDisclosure`, `resolveRetention` | Privacy contract | Composition supplies the registered processing activity and categories |
-| `ConstraintPort.evaluate` | Legal Compliance `getQualifiedConstraints` | Legal Compliance contract | A hold is `held`; `validUntil` is the end of the effective interval. With Privacy, the more restrictive answer wins |
-| `AssessmentPort.assess` | Content Security `requestAssessment`, `getEligibility` | Content Security conceptual design | `eligible` only when satisfied, complete, current and without indicators; material is read through the inspection source (§4.12) |
-| `receiveExternalSnapshot` | Integrations `deliverEvidence`, `acknowledgeEvidence` | Integrations conceptual design | Synchronised source bytes are staged; the disposition is acknowledged |
-| `receiveExternalSnapshot` | Federation `readAcceptedProjections`, `checkEligibility`, `acknowledgeConsumerApplication` | Federation conceptual design | Accepted projections are staged; withdrawals mark affected mappings stale |
-| `readSnapshot`, `readChanges` | Federation `registerSource`, `publishSourceChange` | Federation conceptual design | Public released projections only |
+| `ProcedurePort.requirement` | Policy `evaluatePolicy` | Policy 1 | `resolved` with a deny outcome is `denied`; otherwise `resolved` is `required` when `requiredProcedures` is not empty and `not-required` when it is; every other status is `unknown` |
+| `ProcedurePort.open` | Workflow `requestApproval` | Workflow 1 | A `governed` admission by the Metadata workload: `action` is `metadata.<operation>`, `source` identifies the request, `requester` is the actor, and route, evaluation and requirements come from the Policy requirement |
+| `ProcedurePort.outcome` | Workflow `getOutcome` | Workflow 1 | `approved` only for disposition `approved` with qualification `valid`, bound to the same operation, subject, digest and scope; `rejected`, `withdrawn` and `cancelled` are `refused`; open cases are `pending`; otherwise `unavailable` |
+| `ConstraintPort.evaluate` | Privacy `resolveDisclosure`, `resolveRetention` | Privacy 1 | Composition supplies the registered processing activity and categories |
+| `ConstraintPort.evaluate` | Legal Compliance `getQualifiedConstraints` | Legal Compliance 1 | A hold is `held`; `validUntil` is the end of the effective interval. With Privacy, the more restrictive answer wins |
+| `AssessmentPort.assess` | Content Security `requestAssessment`, `getEligibility` | Content Security 1 | Stage `admission`, audience `private`, one material part, a `reference` inspection with the supplied grant; `eligible` only when `satisfied`, complete, `current` and without indicator. An accepted but unfinished assessment is `unknown` and is asked again. Policy and Privacy supply `applicabilityRef` and `disclosureRef` |
+| `receiveExternalSnapshot` | Integrations `Destination.deliverEvidence`, `acknowledgeEvidence` | Integrations 1 | `createExternalEvidenceDestination` (§4.12): `accepted` once durably staged, `rejected` when invalid, `conflict` when one identity carries other content |
+| `receiveExternalSnapshot` | Federation `readAcceptedProjections`, `checkEligibility`, `acknowledgeConsumerApplication` | Federation 1 | Eligible `metadata.term` projections are staged as one `csv` snapshot; withdrawn or ineligible items are omitted and mark affected mappings stale |
+| `readSnapshot`, `readChanges` | Federation `registerSource`, `publishSourceChange` | Federation 1 | With `createFederationSource`; public released projections only |
 
-The composition's `ProcedurePort` also answers Workflow's evidence verification for Metadata's bindings. Workflow, Content Security, Integrations and Federation have not yet published these operations in their contracts; their approved designs govern until they do.
+A governed binding's `digest` is SHA-256 of Workflow's `canonicalSourceBytes` over `{ operation, scope, expectedRevision, request }`, and its `operationKey` is that digest, so an approval binds the consequential content rather than one command attempt. `subject` is the record the command changes, or the resource or scope it names when it creates one, with revision `expectedRevision`.
 
 ```ts
 type ProcedureBinding = { operation: Code; subject: Ref; digest: string; actor: Id; scope: ScopeRef; operationKey: string }
 interface ProcedurePort {                                   // Policy and Workflow
   requirement(input: ProcedureBinding): Promise<{ applicability: 'required' | 'not-required' | 'denied' | 'unknown'; policyRevisions: readonly Ref[]; validUntil: Instant }>
+  open(input: ProcedureBinding & { requestId: Uuid }): Promise<{ disposition: 'opened' | 'not-required' | 'refused' | 'pending' | 'unavailable'; case?: Ref }>
   outcome(input: { binding: ProcedureBinding; evidence: readonly Ref[] }): Promise<{ disposition: 'approved' | 'refused' | 'pending' | 'unavailable'; proof?: Ref; validUntil?: Instant }>
 }
 interface ConstraintPort {                                  // Privacy and Legal Compliance
@@ -760,7 +774,7 @@ interface ConstraintPort {                                  // Privacy and Legal
     result: 'permitted' | 'restricted' | 'held' | 'not-applicable' | 'unknown'; evidence: readonly Ref[]; retainUntil?: Instant; validUntil: Instant }>
 }
 interface AssessmentPort {                                  // Content Security
-  assess(input: { scope: ScopeRef; sha256: string; size: number; contentType: string; content: Uint8Array; deadline: Instant }): Promise<{ outcome: 'eligible' | 'ineligible' | 'unknown'; decisionRef: Ref; validUntil: Instant }>
+  assess(input: { scope: ScopeRef; subject: Ref; sha256: string; size: number; contentType: string; grant: { reference: Ref; expiresAt: Instant }; deadline: Instant }): Promise<{ outcome: 'eligible' | 'ineligible' | 'unknown'; decisionRef: Ref; validUntil: Instant }>
 }
 ```
 
@@ -964,6 +978,21 @@ Every screen action is an operation in §4.9. A consumer's own screen must: take
 
 **Accountable evidence.** Audit definitions (`metadataAuditDefinitions`, source `metadata`, version 1) have types `metadata.audit.` + `vocabulary-release`, `term-status`, `relationship-release`, `ontology-release`, `ontology-withdrawal`, `mapping-decision`, `assignment-decision`, `assignment-withdrawal`, `share-grant`, `share-revoke`, `import-commit`, `export-prepare`, `export-download`, `protected-access`, `denied-sensitive-operation`, `reasoning-execution`, `settings-change`, `source-registration`, `reconciliation`, `disposition`, `recovery`. They carry actor, action, opaque target and revision, scope, times, correlation, authority and approval revision, outcome and reason code, never labels, proofs, payloads or personal detail. Intent commits with the change and before protected disclosure. Where independent custody is required, release or disclosure waits for it; a committed change keeps pending evidence and is never reported rolled back.
 
+The definitions register with these values (names without the `metadata.audit.` prefix). Each has owner `metadata` and classification `internal`; the Audit deployment policy supplies retention class and policy reference.
+
+| Definitions | Audit family | Risk | Capture tier |
+|---|---|---|---|
+| `vocabulary-release`, `relationship-release`, `term-status`, `ontology-release`, `ontology-withdrawal`, `settings-change` | 4 | high | `controlled` |
+| `mapping-decision`, `assignment-decision` | 5 | high, medium | `controlled` |
+| `share-grant`; `share-revoke` | 2 | high | `critical`; `controlled` |
+| `export-prepare`, `protected-access`; `export-download` | 7 | high | `controlled`; `critical` |
+| `import-commit`, `assignment-withdrawal` | 8 | medium | `controlled` |
+| `disposition` | 8, 9 | critical | `critical` |
+| `denied-sensitive-operation` | 11 | medium | `controlled` |
+| `source-registration` | 12 | medium | `controlled` |
+| `reasoning-execution`, `reconciliation` | 13 | low | `standard` |
+| `recovery` | 13 | high | `critical` |
+
 **Diagnostics.** `metadataLogDefinitions` codes `metadata.log.` + `validation-rejected`, `revision-conflict`, `snapshot-invalidated`, `retry-scheduled`, `readiness-changed` (info); `reasoner-limit`, `import-rejected`, `source-unavailable`, `event-gap`, `invalid-authority` (warn); `provider-unavailable`, `persistence-failure`, `audit-pending`, `worker-failure`, `unexpected-failure` (error); `recovery-required` (fatal). Safe context only, rate-limited. Diagnostic failure never reverses work.
 
 ## 10. Lifecycle, storage and recovery
@@ -1029,9 +1058,9 @@ None prevents consuming this contract; each must be settled before the affected 
 
 | Subject | Position |
 |---|---|
-| Workflow, Content Security, Integrations and Federation | Mapped to their designed operations (§4.13); their contracts do not yet publish them |
+| Workflow, Content Security, Integrations and Federation | Mapped to published operations (§4.13); Integrations and Federation publish scoped facets rather than complete contracts; joint conformance outstanding |
 | Privacy and Legal Compliance | Mapped to published operations (§4.13); activity and subject registration and joint conformance outstanding |
-| Audit | Capture tier, families and policy references per definition are agreed with Audit at registration |
+| Audit | Definition values are declared in §9; retention class and policy reference come from the deployment's Audit policy |
 | Search | `createTermSearchSource` needs joint conformance with Search's source contract |
 | Publisher, Product, Course, SEO | Declare no Metadata dependency yet; adopt §4 when they do |
 | Content Editor | Target selection and validation use MetadataService §4.9 (listTerms, resolveTerm, optional searchTerms, validateSelection; owner-held vs metadata-held assignments). Current owner revision and scope are mandatory; no reverse dependency. |
