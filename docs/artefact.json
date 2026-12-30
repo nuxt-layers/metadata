@@ -1,0 +1,547 @@
+{
+  "schemaVersion": 1,
+  "profile": "conceptual",
+  "id": "metadata",
+  "name": "Metadata",
+  "description": "Owns governed terms, taxonomies, ontologies, semantic relationships and opted-in assignments without owning classified source resources.",
+  "kind": "capability",
+  "subtype": "service",
+  "classification": "platform",
+  "ownership": "domain",
+  "designRecord": "docs/capabilities/metadata/capability-record.md",
+  "provides": [
+    {
+      "id": "vocabulary-governance",
+      "type": "service",
+      "description": "Governed vocabulary, terms, revisions, selection and lifecycle."
+    },
+    {
+      "id": "semantic-relationship",
+      "type": "service",
+      "description": "Versioned taxonomy, semantic relationships and mappings."
+    },
+    {
+      "id": "classification-assignment",
+      "type": "service",
+      "description": "Source-authorised selection validation, atomic assignment sets and immutable whole-set proposals and decisions."
+    },
+    {
+      "id": "semantic-query",
+      "type": "service",
+      "description": "Bounded scoped graph, term and entailment queries; optional authorised contextual Search delegation."
+    },
+    {
+      "id": "reasoning-result",
+      "type": "service",
+      "description": "Durable bounded OWL 2 RL validation, canonical dataset identity, reasoning, explanations and invalidation."
+    },
+    {
+      "id": "metadata-exchange",
+      "type": "service",
+      "description": "Staged import, mapping review, authorised export and receipts."
+    },
+    {
+      "id": "metadata-source",
+      "type": "port",
+      "description": "Owner-authoritative eligibility, revision, visibility, change and snapshot cooperation."
+    },
+    {
+      "id": "metadata-projection",
+      "type": "data",
+      "description": "Revisioned authorised discovery, reporting and semantic projections, snapshots and change positions."
+    },
+    {
+      "id": "metadata-events",
+      "type": "event",
+      "description": "Committed source events, invalidation intake and outbox relay."
+    },
+    {
+      "id": "metadata-tasks",
+      "type": "port",
+      "description": "Durable job and maintenance task handlers with separate attempt and job deadlines."
+    },
+    {
+      "id": "metadata-sharing",
+      "type": "service",
+      "description": "Explicit scoped share and revocation lifecycle."
+    },
+    {
+      "id": "metadata-disposition",
+      "type": "command",
+      "description": "Authorised privacy and legal disposition and recovery."
+    },
+    {
+      "id": "metadata-status",
+      "type": "query",
+      "description": "Scoped operational status, history and qualified summary."
+    },
+    {
+      "id": "metadata-errors",
+      "type": "errors",
+      "description": "Stable source-owned error catalogue."
+    },
+    {
+      "id": "metadata-http",
+      "type": "http-api",
+      "description": "Versioned authorised transport mapping."
+    },
+    {
+      "id": "metadata-presentation",
+      "type": "presentation",
+      "description": "Optional workspace and contextual selector."
+    },
+    {
+      "id": "help-resources",
+      "type": "data",
+      "description": "Native Metadata contextual help."
+    },
+    {
+      "id": "internationalisation-resources",
+      "type": "data",
+      "description": "Native Metadata interface messages."
+    }
+  ],
+  "requires": [
+    {
+      "id": "authentication",
+      "optional": false,
+      "interface": "authentication-assertion",
+      "scope": "Core caller assurance",
+      "rationale": "Trusted server caller and assurance."
+    },
+    {
+      "id": "identity",
+      "optional": false,
+      "interface": "standing-query",
+      "scope": "Core standing and scope",
+      "rationale": "Trusted current principal standing and scope."
+    },
+    {
+      "id": "authorisation",
+      "optional": false,
+      "interface": "access-decision",
+      "scope": "Core access",
+      "rationale": "Independent action and resource authorisation."
+    },
+    {
+      "id": "clock",
+      "optional": false,
+      "interface": "current-time",
+      "scope": "Core authoritative time",
+      "rationale": "Qualified UTC and temporal behaviour."
+    },
+    {
+      "id": "random-signature",
+      "optional": false,
+      "interface": "generate-uuid",
+      "scope": "Owned identifiers",
+      "rationale": "Stable opaque identities."
+    },
+    {
+      "id": "cryptographic",
+      "optional": false,
+      "interface": "content-digests",
+      "scope": "Core integrity",
+      "rationale": "Canonical content and graph digests."
+    },
+    {
+      "id": "error-normalisation",
+      "optional": false,
+      "interface": "normalise-error",
+      "scope": "Core safe errors",
+      "rationale": "Safe source-owned error projection."
+    },
+    {
+      "id": "audit",
+      "optional": false,
+      "interface": "evidence-intake",
+      "scope": "Operational evidence",
+      "rationale": "Independent evidence custody and qualified receipt."
+    },
+    {
+      "id": "logging",
+      "optional": false,
+      "interface": "diagnostic-intake",
+      "scope": "Operational diagnostics",
+      "rationale": "Qualified diagnostic intake; runtime failure is reported separately."
+    },
+    {
+      "id": "configuration",
+      "optional": false,
+      "interface": "effective-settings",
+      "scope": "Governed runtime settings",
+      "rationale": "Validate and resolve effective settings."
+    },
+    {
+      "id": "message-queue",
+      "optional": false,
+      "interface": "message-handoff",
+      "scope": "Operational durable event delivery",
+      "rationale": "Committed outbox custody and delivery."
+    },
+    {
+      "id": "scheduler",
+      "optional": false,
+      "interface": "schedule-registration",
+      "scope": "Operational durable jobs and maintenance",
+      "rationale": "Register deferred and recurring execution."
+    },
+    {
+      "id": "scheduler",
+      "optional": false,
+      "interface": "occurrence-dispatch",
+      "scope": "Operational durable jobs and maintenance",
+      "rationale": "Trusted bounded occurrence delivery."
+    },
+    {
+      "id": "workflow",
+      "optional": true,
+      "interface": "approval-outcome",
+      "scope": "Applicable required procedure",
+      "rationale": "Independent verified procedure outcome.",
+      "absenceMode": "Refuse operations requiring unconfirmed procedure; only established non-applicability permits independent operation."
+    },
+    {
+      "id": "privacy",
+      "optional": true,
+      "interface": "disclosure-constraint",
+      "scope": "Applicable protected information",
+      "rationale": "Qualified purpose and disclosure restrictions.",
+      "absenceMode": "Refuse affected operation unless non-applicability established."
+    },
+    {
+      "id": "privacy",
+      "optional": true,
+      "interface": "retention-coordination",
+      "scope": "Applicable rights and retention",
+      "rationale": "Qualified restriction, retention and disposition.",
+      "absenceMode": "Refuse affected operation unless non-applicability established."
+    },
+    {
+      "id": "legal-compliance",
+      "optional": true,
+      "interface": "qualified-constraint",
+      "scope": "Applicable legal and preservation constraints",
+      "rationale": "Qualified rights, legal restrictions and holds.",
+      "absenceMode": "Refuse affected operation unless non-applicability established."
+    },
+    {
+      "id": "content-security",
+      "optional": true,
+      "interface": "assessment-request",
+      "scope": "Applicable external import safety",
+      "rationale": "Approved payload assessment.",
+      "absenceMode": "Refuse imports requiring unconfirmed assessment."
+    },
+    {
+      "id": "search",
+      "optional": true,
+      "interface": "search-query",
+      "scope": "Selected reusable free-text discovery",
+      "rationale": "Authorised reusable discovery query.",
+      "absenceMode": "Native exact lookup, structured browse and traversal remain."
+    },
+    {
+      "id": "integrations",
+      "optional": true,
+      "interface": "provider-operation",
+      "scope": "Selected external synchronisation",
+      "rationale": "Qualified external provider operations.",
+      "absenceMode": "Native import/export and reasoning remain; synchronisation disabled."
+    },
+    {
+      "id": "localisation",
+      "optional": true,
+      "interface": "translation-handoff",
+      "scope": "Selected translation workflow",
+      "rationale": "Authorised translation handoff.",
+      "absenceMode": "Native authored multilingual labels remain."
+    },
+    {
+      "id": "observability",
+      "optional": true,
+      "interface": "signal-intake",
+      "scope": "Selected operational telemetry",
+      "rationale": "Qualified safe measurement and trace intake.",
+      "absenceMode": "Native operational status remains; external monitoring unconfirmed."
+    },
+    {
+      "id": "ui",
+      "optional": true,
+      "interface": "component-library",
+      "scope": "Enabled presentation",
+      "rationale": "Accessible shared components.",
+      "absenceMode": "Headless core remains; presentation disabled."
+    },
+    {
+      "id": "theme-manager",
+      "optional": true,
+      "interface": "effective-theme",
+      "scope": "Enabled presentation",
+      "rationale": "Effective shared theme.",
+      "absenceMode": "Headless core remains; presentation disabled."
+    },
+    {
+      "id": "help",
+      "optional": true,
+      "interface": "contextual-help",
+      "scope": "Enabled presentation",
+      "rationale": "Contextual native help resolution.",
+      "absenceMode": "Headless core and contribution remain; presentation disabled."
+    },
+    {
+      "id": "search",
+      "optional": true,
+      "interface": "source-registration",
+      "scope": "Selected reusable free-text discovery",
+      "rationale": "Register authorised Metadata term projection for contextual discovery.",
+      "absenceMode": "Native exact lookup, structured browse and traversal remain; delegated discovery disabled."
+    }
+  ],
+  "relationships": [
+    {
+      "target": "publisher",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "product",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "course",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "media",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "search",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "localisation",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "authentication",
+      "type": "interface-consumption",
+      "interface": "authentication-assertion",
+      "rationale": "Trusted server caller and assurance."
+    },
+    {
+      "target": "identity",
+      "type": "interface-consumption",
+      "interface": "standing-query",
+      "rationale": "Trusted current principal standing and scope."
+    },
+    {
+      "target": "authorisation",
+      "type": "interface-consumption",
+      "interface": "access-decision",
+      "rationale": "Independent action and resource authorisation."
+    },
+    {
+      "target": "clock",
+      "type": "interface-consumption",
+      "interface": "current-time",
+      "rationale": "Qualified UTC and temporal behaviour."
+    },
+    {
+      "target": "random-signature",
+      "type": "interface-consumption",
+      "interface": "generate-uuid",
+      "rationale": "Stable opaque identities."
+    },
+    {
+      "target": "cryptographic",
+      "type": "interface-consumption",
+      "interface": "content-digests",
+      "rationale": "Canonical content and graph digests."
+    },
+    {
+      "target": "error-normalisation",
+      "type": "interface-consumption",
+      "interface": "normalise-error",
+      "rationale": "Safe source-owned error projection."
+    },
+    {
+      "target": "audit",
+      "type": "interface-consumption",
+      "interface": "evidence-intake",
+      "rationale": "Independent evidence custody and qualified receipt."
+    },
+    {
+      "target": "logging",
+      "type": "interface-consumption",
+      "interface": "diagnostic-intake",
+      "rationale": "Qualified diagnostic intake; runtime failure is reported separately."
+    },
+    {
+      "target": "configuration",
+      "type": "interface-consumption",
+      "interface": "effective-settings",
+      "rationale": "Validate and resolve effective settings."
+    },
+    {
+      "target": "message-queue",
+      "type": "interface-consumption",
+      "interface": "message-handoff",
+      "rationale": "Committed outbox custody and delivery."
+    },
+    {
+      "target": "scheduler",
+      "type": "interface-consumption",
+      "interface": "schedule-registration",
+      "rationale": "Register deferred and recurring execution."
+    },
+    {
+      "target": "scheduler",
+      "type": "interface-consumption",
+      "interface": "occurrence-dispatch",
+      "rationale": "Trusted bounded occurrence delivery."
+    },
+    {
+      "target": "workflow",
+      "type": "interface-consumption",
+      "interface": "approval-outcome",
+      "rationale": "Independent verified procedure outcome."
+    },
+    {
+      "target": "privacy",
+      "type": "interface-consumption",
+      "interface": "disclosure-constraint",
+      "rationale": "Qualified purpose and disclosure restrictions."
+    },
+    {
+      "target": "privacy",
+      "type": "interface-consumption",
+      "interface": "retention-coordination",
+      "rationale": "Qualified restriction, retention and disposition."
+    },
+    {
+      "target": "legal-compliance",
+      "type": "interface-consumption",
+      "interface": "qualified-constraint",
+      "rationale": "Qualified rights, legal restrictions and holds."
+    },
+    {
+      "target": "content-security",
+      "type": "interface-consumption",
+      "interface": "assessment-request",
+      "rationale": "Approved payload assessment."
+    },
+    {
+      "target": "search",
+      "type": "interface-consumption",
+      "interface": "search-query",
+      "rationale": "Authorised reusable discovery query."
+    },
+    {
+      "target": "integrations",
+      "type": "interface-consumption",
+      "interface": "provider-operation",
+      "rationale": "Qualified external provider operations."
+    },
+    {
+      "target": "localisation",
+      "type": "interface-consumption",
+      "interface": "translation-handoff",
+      "rationale": "Authorised translation handoff."
+    },
+    {
+      "target": "observability",
+      "type": "interface-consumption",
+      "interface": "signal-intake",
+      "rationale": "Qualified safe measurement and trace intake."
+    },
+    {
+      "target": "ui",
+      "type": "interface-consumption",
+      "interface": "component-library",
+      "rationale": "Accessible shared components."
+    },
+    {
+      "target": "theme-manager",
+      "type": "interface-consumption",
+      "interface": "effective-theme",
+      "rationale": "Effective shared theme."
+    },
+    {
+      "target": "help",
+      "type": "interface-consumption",
+      "interface": "contextual-help",
+      "rationale": "Contextual native help resolution."
+    },
+    {
+      "target": "reporting",
+      "type": "information-exchange",
+      "rationale": "Qualified owner-specific semantic or lifecycle cooperation under the canonical specification."
+    },
+    {
+      "target": "seo",
+      "type": "information-exchange",
+      "rationale": "Qualified owner-specific semantic or lifecycle cooperation under the canonical specification."
+    },
+    {
+      "target": "page-builder",
+      "type": "information-exchange",
+      "rationale": "Qualified owner-specific semantic or lifecycle cooperation under the canonical specification."
+    },
+    {
+      "target": "content-editor",
+      "type": "information-exchange",
+      "rationale": "Qualified owner-specific semantic or lifecycle cooperation under the canonical specification."
+    },
+    {
+      "target": "federation",
+      "type": "information-exchange",
+      "rationale": "Qualified owner-specific semantic or lifecycle cooperation under the canonical specification."
+    },
+    {
+      "target": "marketplace",
+      "type": "information-exchange",
+      "rationale": "Qualified owner-specific semantic or lifecycle cooperation under the canonical specification."
+    },
+    {
+      "target": "search",
+      "type": "interface-consumption",
+      "interface": "source-registration",
+      "rationale": "Register authorised Metadata term projection for contextual discovery."
+    }
+  ],
+  "governingDecisions": [
+    "ADR-0001",
+    "ADR-0002",
+    "ADR-0006",
+    "ADR-0009",
+    "ADR-0011",
+    "ADR-0012",
+    "ADR-0016",
+    "ADR-0017",
+    "ADR-0018",
+    "ADR-0019",
+    "ADR-0022"
+  ],
+  "unresolvedRelationships": [
+    {
+      "description": "Policy evaluation provider representation",
+      "reason": "ADR-0018 establishes independent policy authority; the required qualified rules and refusal semantics are defined in §§4–5. Provider delivery and binding remain implementation prerequisites, not an unresolved Metadata design decision."
+    }
+  ],
+  "implementation": [
+    "typescript",
+    "nuxt-layer"
+  ],
+  "deployment": [
+    "in-process",
+    "worker"
+  ],
+  "presentation": "optional"
+}
